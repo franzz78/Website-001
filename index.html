@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Formulir Kontak ke Discord</title>
+    <title>Sistem Notifikasi Otomatis dengan Ping</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -16,80 +16,96 @@
             padding: 20px;
             border-radius: 8px;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-        input, textarea, button {
-            width: 100%;
-            margin-bottom: 15px;
-            padding: 10px;
-            box-sizing: border-box;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+            text-align: center;
+            margin: 0 auto;
         }
         button {
-            background-color: #7289da; /* Warna khas Discord */
-            color: white;
+            width: 100%;
+            margin-top: 10px;
+            padding: 12px;
             border: none;
-            cursor: pointer;
+            border-radius: 4px;
             font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
         }
-        button:hover {
-            background-color: #5b73c7;
-        }
+        .btn-start { background-color: #43b581; color: white; }
+        .btn-start:hover { background-color: #3ca374; }
+        .btn-stop { background-color: #f04747; color: white; margin-top: 8px; }
+        .btn-stop:hover { background-color: #d83f3f; }
+        #status { font-weight: bold; color: #555; margin-top: 15px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Kirim Pesan ke Admin</h2>
-    <input type="text" id="nama" placeholder="Nama Anda" required>
-    <textarea id="pesan" rows="4" placeholder="Tulis pesan di sini..." required></textarea>
-    <button onclick="kirimKeDiscord()">Kirim Pesan</button>
+    <h2>Logger Otomatis Discord</h2>
+    <p>Mengirim pesan teks biasa + Ping setiap 10 detik.</p>
+    
+    <button class="btn-start" onclick="mulaiOtomatis()">Mulai Pengiriman</button>
+    <button class="btn-stop" onclick="berhentikan()">Hentikan</button>
+    
+    <div id="status">Status: Berhenti</div>
 </div>
 
 <script>
+let intervalID = null;
+let hitungPesan = 1;
+
+// URL Webhook milikmu sudah dimasukkan di sini
+const webhookURL = "https://discord.com/api/webhooks/1489366565924241518/2LsfaBpKIVOPW-f8VCllT65cqZGkLjNARNcDWpgeTfWtYt1M9MBS3VvmdtP0OSHO8LuQ"; 
+
 async function kirimKeDiscord() {
-    // ⚠️ GANTI dengan URL Webhook Discord kamu sendiri
-    const webhookURL = "YOUR_DISCORD_WEBHOOK_URL_HERE"; 
-    
-    const namaUser = document.getElementById("nama").value;
-    const isiPesan = document.getElementById("pesan").value;
-
-    // Validasi sederhana agar input tidak kosong
-    if (!namaUser || !isiPesan) {
-        alert("Mohon isi nama dan pesan terlebih dahulu!");
-        return;
-    }
-
-    // Format data yang akan dikirim ke Discord
+    // Format pesan teks biasa + Ping @everyone (bukan embed)
     const data = {
-        username: "Notifikasi Website",
-        content: `**Ada Pesan Baru!**\n**Dari:** ${namaUser}\n**Pesan:** ${isiPesan}`
+        username: "System Alert",
+        content: `@everyone ⏰ **Laporan Berkala ke-${hitungPesan}**\nWaktu: ${new Date().toLocaleTimeString()}\nSemua sistem berjalan normal.`
     };
 
     try {
         const response = await fetch(webhookURL, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data)
         });
 
         if (response.ok) {
-            alert("Pesan berhasil dikirim ke Discord!");
-            // Mengosongkan form setelah berhasil
-            document.getElementById("nama").value = "";
-            document.getElementById("pesan").value = "";
+            console.log(`Pesan ke-${hitungPesan} sukses dikirim.`);
+            document.getElementById("status").innerText = `Status: Mengirim pesan ke-${hitungPesan}...`;
+            hitungPesan++;
+        } else if (response.status === 429) {
+            console.warn("Terkena rate limit dari Discord!");
+            document.getElementById("status").innerText = "Status: Terkena Rate Limit (Terlalu cepat)!";
         } else {
-            alert("Gagal mengirim pesan. Kode Error: " + response.status);
+            console.error("Gagal mengirim:", response.statusText);
+            document.getElementById("status").innerText = "Status: Gagal mengirim pesan.";
         }
     } catch (error) {
-        console.error("Error:", error);
-        alert("Terjadi kesalahan jaringan.");
+        console.error("Error Jaringan:", error);
+        document.getElementById("status").innerText = "Status: Terjadi kesalahan jaringan.";
+    }
+}
+
+function mulaiOtomatis() {
+    if (intervalID !== null) return; // Mencegah double klik interval
+    
+    document.getElementById("status").innerText = "Status: Berjalan...";
+    
+    // Langsung kirim pesan pertama tanpa menunggu 10 detik
+    kirimKeDiscord(); 
+    
+    // Jalankan pengulangan setiap 10000 milidetik (10 detik)
+    intervalID = setInterval(kirimKeDiscord, 10000);
+}
+
+function berhentikan() {
+    if (intervalID !== null) {
+        clearInterval(intervalID);
+        intervalID = null;
+        document.getElementById("status").innerText = "Status: Berhenti";
     }
 }
 </script>
 
 </body>
 </html>
-
