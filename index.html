@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulir Kontak ke Discord</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 50px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 400px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        input, textarea, button {
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #7289da; /* Warna khas Discord */
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #5b73c7;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Kirim Pesan ke Admin</h2>
+    <input type="text" id="nama" placeholder="Nama Anda" required>
+    <textarea id="pesan" rows="4" placeholder="Tulis pesan di sini..." required></textarea>
+    <button onclick="kirimKeDiscord()">Kirim Pesan</button>
+</div>
+
+<script>
+async function kirimKeDiscord() {
+    // ⚠️ GANTI dengan URL Webhook Discord kamu sendiri
+    const webhookURL = "YOUR_DISCORD_WEBHOOK_URL_HERE"; 
+    
+    const namaUser = document.getElementById("nama").value;
+    const isiPesan = document.getElementById("pesan").value;
+
+    // Validasi sederhana agar input tidak kosong
+    if (!namaUser || !isiPesan) {
+        alert("Mohon isi nama dan pesan terlebih dahulu!");
+        return;
+    }
+
+    // Format data yang akan dikirim ke Discord
+    const data = {
+        username: "Notifikasi Website",
+        content: `**Ada Pesan Baru!**\n**Dari:** ${namaUser}\n**Pesan:** ${isiPesan}`
+    };
+
+    try {
+        const response = await fetch(webhookURL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (response.ok) {
+            alert("Pesan berhasil dikirim ke Discord!");
+            // Mengosongkan form setelah berhasil
+            document.getElementById("nama").value = "";
+            document.getElementById("pesan").value = "";
+        } else {
+            alert("Gagal mengirim pesan. Kode Error: " + response.status);
+        }
+    } catch (error) {
+        console.error("Error:", error);
+        alert("Terjadi kesalahan jaringan.");
+    }
+}
+</script>
+
+</body>
+</html>
+
